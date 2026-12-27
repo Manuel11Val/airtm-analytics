@@ -2318,9 +2318,9 @@ html[data-theme="dark"] .apple-header.app-topbar::after {
   background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.065) 22%, rgba(255, 255, 255, 0.065) 78%, transparent 100%);
 }
 
-/* Silky iOS Spring Mobile Dock */
+/* Silky iOS Spring Mobile Dock — Optical Liquid Glass */
 .mobile-capsule-wrap {
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
 }
 .mobile-capsule-dock {
   position: relative !important;
@@ -2329,13 +2329,18 @@ html[data-theme="dark"] .apple-header.app-topbar::after {
   padding: 4px !important;
   border-radius: 28px !important;
   touch-action: pan-y;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.66) 0%, rgba(255, 255, 255, 0.30) 55%, rgba(235, 244, 255, 0.46) 100%) !important;
+  border: 1.25px solid rgba(255, 255, 255, 0.90) !important;
+  box-shadow: 0 16px 38px rgba(15, 25, 42, 0.16), 0 2px 8px rgba(15, 25, 42, 0.06), inset 0 2px 1px rgba(255, 255, 255, 0.98), inset 0 -1.5px 2px rgba(100, 130, 175, 0.18) !important;
+  backdrop-filter: blur(26px) saturate(210%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(210%) !important;
 }
 html[data-theme="dark"] .mobile-capsule-dock {
-  background: linear-gradient(160deg, rgba(22, 26, 38, 0.74) 0%, rgba(12, 15, 24, 0.66) 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.11) !important;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
-  backdrop-filter: blur(26px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(26px) saturate(190%) !important;
+  background: linear-gradient(160deg, rgba(52, 66, 92, 0.56) 0%, rgba(18, 24, 36, 0.46) 55%, rgba(30, 44, 68, 0.52) 100%) !important;
+  border: 1.25px solid rgba(255, 255, 255, 0.20) !important;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.58), inset 0 1.5px 1px rgba(255, 255, 255, 0.26), inset 0 -1.5px 2px rgba(0, 0, 0, 0.42) !important;
+  backdrop-filter: blur(26px) saturate(210%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(210%) !important;
 }
 .mobile-capsule-indicator {
   position: absolute;
@@ -2346,19 +2351,42 @@ html[data-theme="dark"] .mobile-capsule-dock {
   border-radius: 22px;
   pointer-events: none;
   z-index: 0;
+  overflow: hidden;
   will-change: transform;
-  background: rgba(0, 122, 255, 0.13);
-  border: 1px solid rgba(0, 122, 255, 0.18);
-  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.65);
-  transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+  background: linear-gradient(175deg, rgba(255, 255, 255, 0.92) 0%, rgba(244, 248, 255, 0.72) 60%, rgba(255, 255, 255, 0.84) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 5px 16px rgba(15, 25, 42, 0.10), inset 0 1.5px 1px rgba(255, 255, 255, 1), inset 0 -1px 1px rgba(0, 122, 255, 0.08);
+  transition: transform 0.30s cubic-bezier(0.32, 0.72, 0, 1), background 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.mobile-capsule-indicator::before {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 10%;
+  right: 10%;
+  height: 44%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
 }
 html[data-theme="dark"] .mobile-capsule-indicator {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  background: linear-gradient(175deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.08) 60%, rgba(120, 180, 255, 0.14) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36), inset 0 1.5px 1px rgba(255, 255, 255, 0.34), inset 0 -1px 2px rgba(10, 132, 255, 0.18);
+}
+html[data-theme="dark"] .mobile-capsule-indicator::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 100%);
 }
 .mobile-capsule-dock.is-scrubbing .mobile-capsule-indicator {
-  transition: background-color 0.14s ease, box-shadow 0.14s ease;
+  transition: background 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.24) 52%, rgba(215, 236, 255, 0.44) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.98);
+  box-shadow: 0 12px 30px rgba(15, 25, 42, 0.20), inset 0 2px 2px rgba(255, 255, 255, 1), inset 0 -2px 5px rgba(0, 122, 255, 0.16);
+}
+html[data-theme="dark"] .mobile-capsule-dock.is-scrubbing .mobile-capsule-indicator {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.10) 52%, rgba(80, 165, 255, 0.22) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.52);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.52), inset 0 2px 2px rgba(255, 255, 255, 0.56), inset 0 -2px 6px rgba(10, 132, 255, 0.28);
 }
 .mobile-capsule-dock .capsule-btn {
   position: relative;
