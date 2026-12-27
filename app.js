@@ -3987,19 +3987,11 @@ function renderFiscalView(m) {
   const pLabel = m.current[0]?.Periodo_Label || `${MESES_LARGOS(m.current[0]?.Mes_Num || 10)} ${fiscalSelectedYear}`;
 
   $("#view-fiscal").innerHTML = `
-    <div class="fiscal-header-bar">
-      <div class="fiscal-header-meta">
-        <span class="fiscal-header-badge">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-5 9 5M5 10h14M6.5 10v8M11 10v8M13 10v8M17.5 10v8M4 20h16"/></svg>
-          <span>Control Fiscal · ${pLabel}</span>
-        </span>
-        <span class="fiscal-header-sub">Solo ganancia real Airtm (sin ingresos externos ni datos manuales)</span>
-      </div>
-      <div class="fiscal-header-controls">
-        <select id="fiscalYearSelect" class="fiscal-year-select" onchange="switchFiscalYear(this.value)" aria-label="Ejercicio fiscal">
-          ${availableYears.map(y => `<option value="${y}" ${y === fiscalSelectedYear ? 'selected' : ''}>Ejercicio ${y}</option>`).join('')}
-        </select>
-      </div>
+    <div class="fiscal-top-strip">
+      <div class="fiscal-top-title">Control Fiscal <span class="fiscal-top-period">· ${pLabel}</span></div>
+      <select id="fiscalYearSelect" class="fiscal-year-select" onchange="switchFiscalYear(this.value)" aria-label="Ejercicio fiscal">
+        ${availableYears.map(y => `<option value="${y}" ${y === fiscalSelectedYear ? 'selected' : ''}>Ejercicio ${y}</option>`).join('')}
+      </select>
     </div>
 
     <!-- 3 TARJETAS SUPERIORES -->
@@ -4010,14 +4002,14 @@ function renderFiscalView(m) {
         <div class="kpi-delta ${diffYearPct >= 0 ? 'pos' : 'neg'}">${prevYearGainEUR > 0 ? `${diffSign}${diffYearPct.toFixed(1)}% vs ${fiscalSelectedYear - 1}` : `Ejercicio ${fiscalSelectedYear}`}</div>
       </div>
       <div class="apple-kpi-card" style="border-top:3px solid var(--green)">
-        <div class="kpi-head"><span class="kpi-label">IRPF ESTIMADO AIRTM</span><span class="kpi-badge-info">ⓘ</span></div>
+        <div class="kpi-head"><span class="kpi-label">IRPF ESTIMADO</span><span class="kpi-badge-info">ⓘ</span></div>
         <div class="kpi-value" id="kpi-fiscal-cuota" style="color:${cuotaFinal > 0 ? 'var(--red)' : 'var(--text)'}">€${cuotaFinal.toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
-        <div class="kpi-delta">Escala estatal + autonómica</div>
+        <div class="kpi-delta">Escala estatal + aut.</div>
       </div>
       <div class="apple-kpi-card fiscal-kpi-span-mobile" style="border-top:3px solid var(--purple)">
-        <div class="kpi-head"><span class="kpi-label">TIPO EFECTIVO ESTIMADO</span><span class="kpi-badge-info">ⓘ</span></div>
+        <div class="kpi-head"><span class="kpi-label">TIPO EFECTIVO</span><span class="kpi-badge-info">ⓘ</span></div>
         <div class="kpi-value" id="kpi-fiscal-rate">${tipoEfectivo.toFixed(2)}%</div>
-        <div class="kpi-delta">${opsYear.length} operaciones en ${fiscalSelectedYear}</div>
+        <div class="kpi-delta">${opsYear.length} ops · ${fiscalSelectedYear}</div>
       </div>
     </div>
 
@@ -4034,16 +4026,15 @@ function renderFiscalView(m) {
         <div class="fiscal-progress-fill ${bajoReferencia ? '' : 'is-warn'}" style="width:${pctBarra}%"></div>
       </div>
       <div class="fiscal-ref-scale">
-        <span>0,00 €</span>
-        <span class="fiscal-ref-current">Ganancia Airtm: €${totalGainEUR.toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-        <span>5.790,00 €</span>
+        <span>0 €</span>
+        <span class="fiscal-ref-current">Ganancia: €${totalGainEUR.toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+        <span>5.790 €</span>
       </div>
     </div>
 
     <!-- GRID SPLIT: TABLAS A LA IZQUIERDA Y GRÁFICO MENSUAL A LA DERECHA -->
     <div class="split-grid fiscal-split-grid">
       <div class="fiscal-tables-col">
-        <!-- DESGLOSE TRIMESTRAL -->
         <div class="table-card">
           <div class="table-header-row">
             <div class="table-title">Desglose Trimestral (${fiscalSelectedYear})</div>
@@ -4072,7 +4063,6 @@ function renderFiscalView(m) {
           </div>
         </div>
 
-        <!-- COMPARATIVO ANUAL CONSOLIDADO -->
         <div class="table-card">
           <div class="table-header-row">
             <div class="table-title">Comparativo Anual — Airtm</div>
@@ -4081,7 +4071,7 @@ function renderFiscalView(m) {
             <table class="apple-data-table">
               <thead>
                 <tr>
-                  <th>AÑO FISCAL</th>
+                  <th>AÑO</th>
                   <th style="text-align:right">OPS</th>
                   <th style="text-align:right">GANANCIA (€)</th>
                   <th style="text-align:right">IRPF EST. (€)</th>
@@ -4102,19 +4092,20 @@ function renderFiscalView(m) {
         </div>
       </div>
 
-      <!-- COLUMNA DERECHA: GRÁFICO DE GANANCIA AIRTM POR MES -->
       <div class="chart-box-card fiscal-chart-card">
         <div class="chart-header">
           <div class="chart-title">Ganancia Airtm por mes (${fiscalSelectedYear})</div>
         </div>
         <div class="chart-canvas-wrap">
-          <canvas id="fiscalMonthlyChartCanvas"></canvas>
+          <div class="chart-canvas-inner">
+            <canvas id="fiscalMonthlyChartCanvas"></canvas>
+          </div>
         </div>
       </div>
     </div>
 
     <div class="fiscal-disclaimer">
-      Estimación orientativa basada únicamente en la ganancia de Airtm disponible en los datos. No incorpora otros ingresos, pérdidas compensables ni deducciones personales.
+      Estimación orientativa basada únicamente en la ganancia de Airtm disponible en los datos. No incorpora otros ingresos ni deducciones personales.
     </div>
   `;
 
