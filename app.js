@@ -3404,20 +3404,25 @@ function renderPersonalView(m) {
           </div>
         </div>
         <div class="chart-canvas-wrap" style="height:245px">
-          <canvas id="ticketBarChartCanvas"></canvas>
+          <div class="chart-canvas-inner">
+            <canvas id="ticketBarChartCanvas"></canvas>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- MÓDULO RANKING DE CLIENTES TOP -->
-    <div class="record-box" style="margin-bottom:16px;padding:20px">
-      <div style="font-size:14px;font-weight:750;margin-bottom:14px;display:flex;align-items:center;gap:8px">
+    <div class="record-box" style="margin-bottom:16px;padding:18px">
+      <div style="font-size:14px;font-weight:750;margin-bottom:12px;display:flex;align-items:center;gap:8px">
         <span>🏆</span> Ranking de Clientes Top
       </div>
 
-      <div class="split-grid" style="grid-template-columns: 1fr 1fr;align-items:start">
+      <div class="split-grid personal-peers-grid">
         <!-- TABLA TOP CLIENTES -->
         <div class="table-card" style="margin-bottom:0;padding:12px;background:var(--surface-sub)">
+          <div class="table-header-row">
+            <div class="table-title" style="font-size:12px">Detalle por Cliente</div>
+          </div>
           <div class="table-scroll">
             <table class="apple-data-table">
               <thead>
@@ -3441,10 +3446,12 @@ function renderPersonalView(m) {
         </div>
 
         <!-- GRÁFICO HORIZONTAL TOP CLIENTES -->
-        <div style="display:flex;flex-direction:column;justify-content:center">
+        <div style="display:flex;flex-direction:column;justify-content:center;min-width:0">
           <div style="font-size:11.5px;font-weight:750;margin-bottom:8px;text-align:center">Top Clientes ($ USDC)</div>
-          <div class="chart-canvas-wrap" style="height:${Math.max(260, sortedPeers.length * 34)}px">
-            <canvas id="peersBarChartCanvas"></canvas>
+          <div class="chart-canvas-wrap" style="height:${Math.max(260, sortedPeers.length * 36)}px">
+            <div class="chart-canvas-inner">
+              <canvas id="peersBarChartCanvas"></canvas>
+            </div>
           </div>
         </div>
       </div>
@@ -3461,7 +3468,9 @@ function renderPersonalView(m) {
 
     <!-- TABLA DE EFICIENCIA POR MÉTODO DE PAGO -->
     <div class="table-card" style="margin-bottom:14px">
-      <div style="font-size:13px;font-weight:750;margin-bottom:10px">⚡ Desglose de Eficiencia, Efectividad y Velocidad por Método</div>
+      <div class="table-header-row">
+        <div class="table-title">⚡ Desglose de Eficiencia, Efectividad y Velocidad por Método</div>
+      </div>
       <div class="table-scroll">
         <table class="apple-data-table">
           <thead>
@@ -3504,7 +3513,9 @@ function renderPersonalView(m) {
           <div class="chart-title">Distribución Horaria (Horas más activas)</div>
         </div>
         <div class="chart-canvas-wrap compact">
-          <canvas id="hoursChartCanvas"></canvas>
+          <div class="chart-canvas-inner" id="hoursChartInner">
+            <canvas id="hoursChartCanvas"></canvas>
+          </div>
         </div>
       </div>
       <div class="chart-box-card" style="margin-bottom:0">
@@ -3512,7 +3523,9 @@ function renderPersonalView(m) {
           <div class="chart-title">Rendimiento por Día de la Semana</div>
         </div>
         <div class="chart-canvas-wrap compact">
-          <canvas id="dowChartCanvas"></canvas>
+          <div class="chart-canvas-inner" id="dowChartInner">
+            <canvas id="dowChartCanvas"></canvas>
+          </div>
         </div>
       </div>
     </div>
@@ -3746,9 +3759,16 @@ function initPeersChart(sortedPeers) {
   if (!canvas || !sortedPeers.length) return;
   if (charts.peers) charts.peers.destroy();
 
-  const labels = sortedPeers.map(p => p[0]);
-  const data = sortedPeers.map(p => +p[1].gain.toFixed(2));
   const isDark = currentTheme === "dark";
+  const isMobile = window.innerWidth <= 768;
+  const labels = sortedPeers.map(p => {
+    const raw = String(p[0] || "");
+    const maxLen = isMobile ? 12 : 18;
+    return raw.length > maxLen ? `${raw.slice(0, maxLen - 1)}…` : raw;
+  });
+  const fullLabels = sortedPeers.map(p => String(p[0] || ""));
+  const data = sortedPeers.map(p => +p[1].gain.toFixed(2));
+  const opsArr = sortedPeers.map(p => p[1].ops || 0);
 
   const peerLabelsPlugin = {
     id: "peerHBarLabels",
@@ -3761,11 +3781,12 @@ function initPeersChart(sortedPeers) {
         const val = data[idx];
         if (val > 0) {
           const text = `$${val.toFixed(2)}`;
-          ctx.font = "800 11px -apple-system, 'SF Mono', monospace";
+          ctx.font = `800 ${isMobile ? 10 : 11}px -apple-system, 'SF Pro Text', 'SF Mono', monospace`;
           ctx.textBaseline = "middle";
+          const textW = ctx.measureText(text).width;
           const barWidth = bar.x - bar.base;
 
-          if (barWidth >= 55) {
+          if (barWidth >= textW + 16) {
             ctx.textAlign = "center";
             ctx.fillStyle = "#ffffff";
             ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
@@ -3775,7 +3796,7 @@ function initPeersChart(sortedPeers) {
             ctx.textAlign = "left";
             ctx.fillStyle = currentIsDark ? "#ffffff" : "#1d1d1f";
             ctx.shadowColor = "transparent";
-            ctx.fillText(text, bar.x + 5, bar.y);
+            ctx.fillText(text, bar.x + 6, bar.y);
           }
         }
       });
@@ -3789,9 +3810,12 @@ function initPeersChart(sortedPeers) {
       labels,
       datasets: [{
         data,
-        backgroundColor: "#0284c7",
-        borderRadius: 4,
-        barPercentage: 0.8
+        backgroundColor: isDark ? "#2997ff" : "#1d8cf8",
+        hoverBackgroundColor: "#00c7be",
+        borderRadius: 999,
+        borderSkipped: false,
+        maxBarThickness: 22,
+        barPercentage: 0.78
       }]
     },
     options: {
@@ -3801,19 +3825,24 @@ function initPeersChart(sortedPeers) {
       scales: {
         x: {
           grid: { color: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.06)" },
-          ticks: { color: "#86868b", font: { size: 9, family: "SF Mono, monospace" } },
-          grace: "15%"
+          ticks: {
+            color: "#86868b",
+            font: { size: 9.5, family: "SF Mono, monospace" },
+            callback: v => `$${v}`
+          },
+          grace: "22%"
         },
         y: {
           grid: { display: false },
-          ticks: { color: isDark ? "#f5f5f7" : "#1d1d1f", font: { size: 9.5 } }
+          ticks: { color: isDark ? "#f5f5f7" : "#1d1d1f", font: { size: isMobile ? 9.5 : 10.5, weight: "600" } }
         }
       },
       plugins: {
         legend: { display: false },
         tooltip: {
           callbacks: {
-            label: c => ` Ganancia: $${c.raw.toFixed(2)} USDC`
+            title: items => fullLabels[items[0]?.dataIndex] || "",
+            label: c => ` Ganancia: $${c.raw.toFixed(2)} USDC (${opsArr[c.dataIndex]} ops)`
           }
         }
       }
@@ -3828,6 +3857,7 @@ function initHoursChart(m) {
   if (charts.hours) charts.hours.destroy();
 
   const isDark = currentTheme === "dark";
+  const isMobile = window.innerWidth <= 768;
   const hoursCount = Array(24).fill(0);
   const hoursGain = Array(24).fill(0);
 
@@ -3840,6 +3870,53 @@ function initHoursChart(m) {
   });
 
   const labels = Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, "0")}h`);
+  const data = hoursGain.map(v => +v.toFixed(2));
+
+  const hoursInner = $("#hoursChartInner");
+  if (hoursInner) {
+    if (isMobile) {
+      hoursInner.style.width = Math.max(window.innerWidth - 36, 24 * 34) + "px";
+    } else {
+      hoursInner.style.width = "100%";
+    }
+  }
+
+  const hoursLabelsPlugin = {
+    id: "hoursBarLabels",
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      const meta = chart.getDatasetMeta(0);
+      const currentIsDark = currentTheme === "dark";
+      ctx.save();
+      meta.data.forEach((bar, idx) => {
+        const val = data[idx];
+        if (val > 0) {
+          const text = `$${Math.round(val)}`;
+          ctx.font = `800 ${isMobile ? 9.5 : 9.5}px -apple-system, 'SF Mono', monospace`;
+          ctx.textAlign = "center";
+          const barHeight = bar.base - bar.y;
+          const textW = ctx.measureText(text).width;
+
+          if (barHeight >= textW + 10 && bar.width >= 14) {
+            ctx.save();
+            ctx.translate(bar.x, bar.y + barHeight / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = "#ffffff";
+            ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+            ctx.shadowBlur = 3;
+            ctx.fillText(text, 0, 0);
+            ctx.restore();
+          } else {
+            ctx.textBaseline = "bottom";
+            ctx.fillStyle = currentIsDark ? "#e5e7eb" : "#1d1d1f";
+            ctx.fillText(text, bar.x, Math.max(12, bar.y - 3));
+          }
+        }
+      });
+      ctx.restore();
+    }
+  };
 
   charts.hours = new Chart(canvas, {
     type: "bar",
@@ -3847,10 +3924,13 @@ function initHoursChart(m) {
       labels,
       datasets: [{
         label: "Ganancia ($)",
-        data: hoursGain.map(v => +v.toFixed(2)),
-        backgroundColor: "#2997ff",
-        borderRadius: 4,
-        maxBarThickness: 16
+        data,
+        backgroundColor: isDark ? "#2997ff" : "#1d8cf8",
+        hoverBackgroundColor: "#00c7be",
+        borderRadius: 999,
+        borderSkipped: false,
+        maxBarThickness: isMobile ? 22 : 20,
+        barPercentage: 0.78
       }]
     },
     options: {
@@ -3859,11 +3939,17 @@ function initHoursChart(m) {
       scales: {
         x: {
           grid: { display: false },
-          ticks: { color: "#86868b", font: { size: 8.5 }, maxRotation: 0 }
+          ticks: {
+            color: "#86868b",
+            font: { size: isMobile ? 9.5 : 9, weight: "600" },
+            maxRotation: 0,
+            autoSkip: !isMobile
+          }
         },
         y: {
           grid: { color: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.06)" },
-          ticks: { color: "#86868b", font: { size: 9 } }
+          ticks: { color: "#86868b", font: { size: 9, family: "SF Mono, monospace" }, callback: v => `$${v}` },
+          grace: "20%"
         }
       },
       plugins: {
@@ -3874,7 +3960,8 @@ function initHoursChart(m) {
           }
         }
       }
-    }
+    },
+    plugins: [hoursLabelsPlugin]
   });
 }
 
@@ -3883,28 +3970,101 @@ function initDowChart(counts, gains) {
   if (!canvas) return;
   if (charts.dow) charts.dow.destroy();
 
+  const isDark = currentTheme === "dark";
+  const isMobile = window.innerWidth <= 768;
   const labels = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+  const data = gains.map(g => +g.toFixed(2));
+
+  const dowInner = $("#dowChartInner");
+  if (dowInner) {
+    dowInner.style.width = "100%";
+  }
+
+  const dowLabelsPlugin = {
+    id: "dowBarLabels",
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      const meta = chart.getDatasetMeta(0);
+      const currentIsDark = currentTheme === "dark";
+      ctx.save();
+      meta.data.forEach((bar, idx) => {
+        const val = data[idx];
+        if (val > 0) {
+          const text = `$${val.toFixed(0)}`;
+          ctx.font = `800 ${isMobile ? 10.5 : 11.5}px -apple-system, 'SF Pro Text', 'SF Mono', monospace`;
+          ctx.textAlign = "center";
+          const barHeight = bar.base - bar.y;
+          const textW = ctx.measureText(text).width;
+
+          if (barHeight >= textW + 12 && bar.width >= 20) {
+            ctx.save();
+            ctx.translate(bar.x, bar.y + barHeight / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = "#ffffff";
+            ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+            ctx.shadowBlur = 3;
+            ctx.fillText(text, 0, 0);
+            ctx.restore();
+          } else {
+            ctx.textBaseline = "bottom";
+            ctx.fillStyle = currentIsDark ? "#f5f5f7" : "#1d1d1f";
+            ctx.fillText(text, bar.x, Math.max(14, bar.y - 4));
+          }
+        }
+      });
+      ctx.restore();
+    }
+  };
+
   charts.dow = new Chart(canvas, {
     type: "bar",
     data: {
       labels,
       datasets: [{
         label: "Ganancia ($)",
-        data: gains.map(g => +g.toFixed(2)),
+        data,
         backgroundColor: "#30d158",
+        hoverBackgroundColor: "#34d968",
         borderRadius: 999,
-        maxBarThickness: 24
+        borderSkipped: false,
+        maxBarThickness: isMobile ? 28 : 34,
+        barPercentage: 0.72,
+        categoryPercentage: 0.78
       }]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       scales: {
-        x: { grid: { display: false }, ticks: { color: "#86868b", font: { size: 9 } } },
-        y: { grid: { color: "rgba(255,255,255,0.05)" }, ticks: { color: "#86868b", font: { size: 9 } } }
+        x: {
+          grid: { display: false },
+          ticks: {
+            color: isDark ? "#a1a8b8" : "#4b5563",
+            font: { size: isMobile ? 10 : 11, weight: "700" },
+            maxRotation: 0
+          }
+        },
+        y: {
+          grid: { color: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.06)" },
+          ticks: {
+            color: "#86868b",
+            font: { size: 9.5, family: "SF Mono, monospace" },
+            callback: v => `$${v}`
+          },
+          grace: "22%"
+        }
       },
-      plugins: { legend: { display: false } }
-    }
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: c => ` Ganancia: $${c.raw.toFixed(2)} USDC (${counts[c.dataIndex] || 0} ops)`
+          }
+        }
+      }
+    },
+    plugins: [dowLabelsPlugin]
   });
 }
 
@@ -4198,32 +4358,18 @@ function initFiscalMonthlyChart(opsYear, eurRate) {
           borderRadius: 999,
           borderSkipped: false,
           maxBarThickness: isMobile ? 28 : 34,
-          order: 2
-        },
-        {
-          type: "line",
-          label: "Acumulado anual (€)",
-          data: lineData,
-          borderColor: "#ff9500",
-          backgroundColor: "rgba(255, 149, 0, 0.08)",
-          borderWidth: 2.2,
-          pointRadius: isMobile ? 2.5 : 3,
-          pointBackgroundColor: "#ff9500",
-          tension: 0.35,
-          fill: false,
-          order: 1
+          barPercentage: 0.78
         }
       ]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      interaction: { mode: "index", intersect: false },
       scales: {
         x: {
           grid: { display: false },
           ticks: {
-            color: "#86868b",
+            color: isDark ? "#a1a8b8" : "#4b5563",
             font: { size: isMobile ? 10 : 10.5, weight: "600" },
             maxRotation: 0
           }
@@ -4235,25 +4381,14 @@ function initFiscalMonthlyChart(opsYear, eurRate) {
             font: { size: 9.5, family: "SF Mono, monospace" },
             callback: v => `€${v}`
           },
-          grace: "14%"
+          grace: "22%"
         }
       },
       plugins: {
-        legend: {
-          display: true,
-          position: "top",
-          align: "end",
-          labels: {
-            boxWidth: 8,
-            boxHeight: 8,
-            usePointStyle: true,
-            color: isDark ? "#a1a8b8" : "#4b5563",
-            font: { size: 10, weight: "600" }
-          }
-        },
+        legend: { display: false },
         tooltip: {
           callbacks: {
-            label: c => ` ${c.dataset.label}: €${Number(c.raw || 0).toFixed(2)}`
+            label: c => ` Ganancia: €${Number(c.raw || 0).toFixed(2)}`
           }
         }
       }

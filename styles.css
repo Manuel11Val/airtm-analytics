@@ -2553,10 +2553,17 @@ html[data-theme="dark"] .mobile-capsule-indicator {
   max-width: 100%;
 }
 .fiscal-tables-col .table-scroll,
-.fiscal-chart-card .chart-canvas-wrap {
+.fiscal-chart-card .chart-canvas-wrap,
+.table-card .table-scroll,
+.chart-box-card .chart-canvas-wrap {
   -webkit-overflow-scrolling: touch;
   overflow-x: auto;
   touch-action: pan-x pan-y;
+}
+.personal-peers-grid {
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  min-width: 0;
 }
 .fiscal-tables-col .apple-data-table {
   min-width: 340px;
