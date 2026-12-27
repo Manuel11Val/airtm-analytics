@@ -5067,6 +5067,51 @@ function initSilkyMobileCapsuleDock() {
     }
   }, true);
 
+  // Scroll-reactive floating Liquid Glass header bubbles + subtle bottom dock compaction
+  const header = document.querySelector(".apple-header.app-topbar");
+  let lastScrollY = window.scrollY || 0;
+  let scrollRaf = false;
+
+  const onScrollFrame = () => {
+    scrollRaf = false;
+    if (window.innerWidth > 768) {
+      header?.classList.remove("header-floating-bubbles");
+      nav.classList.remove("is-scroll-compact");
+      return;
+    }
+    const y = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+    const dy = y - lastScrollY;
+
+    if (header) {
+      header.classList.toggle("header-floating-bubbles", y > 14);
+    }
+
+    if (!nav.classList.contains("is-scrubbing")) {
+      if (y <= 20) {
+        nav.classList.remove("is-scroll-compact");
+      } else if (dy > 3 && y > 36) {
+        nav.classList.add("is-scroll-compact");
+      } else if (dy < -3) {
+        nav.classList.remove("is-scroll-compact");
+      }
+    }
+    lastScrollY = y;
+  };
+
+  window.addEventListener("scroll", () => {
+    if (!scrollRaf) {
+      scrollRaf = true;
+      requestAnimationFrame(onScrollFrame);
+    }
+  }, { passive: true });
+
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 768) {
+      header?.classList.remove("header-floating-bubbles");
+      nav.classList.remove("is-scroll-compact");
+    }
+  }, { passive: true });
+
   updateMobileCapsuleIndicator();
 }
 
