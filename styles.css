@@ -2619,4 +2619,100 @@ html[data-theme="dark"] .mobile-capsule-indicator {
   }
 }
 
+/* ==========================================================================
+   General — Compact Pulse Card (replaces 3 redundant middle sections)
+   ========================================================================== */
+.general-pulse-card {
+  padding: 14px 16px !important;
+  margin-bottom: 12px !important;
+}
+.general-goal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.general-goal-val {
+  font-family: var(--font-mono);
+  font-weight: 800;
+}
+.general-pulse-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 11px;
+}
+.general-pulse-item {
+  background: var(--surface-sub);
+  border: 1px solid var(--glass-border);
+  border-radius: 11px;
+  padding: 9px 10px;
+  min-width: 0;
+}
+.general-pulse-lbl {
+  font-size: 8.5px;
+  font-weight: 750;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.general-pulse-val {
+  font-size: 16px;
+  font-weight: 800;
+  font-family: var(--font-mono);
+  margin-top: 2px;
+  line-height: 1.15;
+}
+.general-pulse-sub {
+  font-size: 9.5px;
+  color: var(--muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.general-records-details {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--glass-border);
+}
+.general-records-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+}
+.general-records-summary::-webkit-details-marker {
+  display: none;
+}
+.general-records-hint {
+  font-size: 10px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+@media (max-width: 640px) {
+  .general-pulse-grid {
+    gap: 6px;
+  }
+  .general-pulse-item {
+    padding: 8px 7px;
+  }
+  .general-pulse-val {
+    font-size: 13.5px;
+  }
+  .general-records-hint {
+    font-size: 9px;
+  }
+}
+
 
