@@ -1504,11 +1504,11 @@ function renderGeneralView(m) {
       </div>
     </div>
 
-    <!-- DISTRIBUCIÓN DE CARTERA -->
+    <!-- DISTRIBUCIÓN DE CARTERA (ZONA EURO / ZONA SOLES) -->
     <div class="portfolio-bar-wrap">
       <div class="portfolio-labels">
-        <span style="color:var(--blue)">💶 Zona Euro: ${pctEUR.toFixed(1)}% ($${m.commEUR_USDC.toFixed(2)} USDC)</span>
-        <span style="color:var(--orange)">💰 Zona Soles: ${pctPEN.toFixed(1)}% ($${m.commPEN_USDC.toFixed(2)} USDC)</span>
+        <span style="color:var(--blue)">Zona Euro · ${pctEUR.toFixed(1)}% ($${m.commEUR_USDC.toFixed(2)} USDC)</span>
+        <span style="color:var(--orange)">Zona Soles · ${pctPEN.toFixed(1)}% ($${m.commPEN_USDC.toFixed(2)} USDC)</span>
       </div>
       <div class="portfolio-progress">
         <div class="portfolio-prog-eur" style="width:${pctEUR}%"></div>
@@ -1516,51 +1516,45 @@ function renderGeneralView(m) {
       </div>
     </div>
 
-    <!-- RÉCORDS & OBJETIVO -->
-    <div class="record-box">
-      <div style="font-size:12px;font-weight:750">🏆 Récords & Objetivo</div>
-      <div style="font-size:10px;color:var(--muted);margin-top:2px">Histórico disponible + progreso actual · Automático</div>
-      <div class="record-grid">
-        <div class="record-card"><div class="record-lbl">MEJOR DÍA</div><div class="record-val" id="rec-best-day">${m.bestDay[1].toFixed(2)} USDC</div><div class="record-sub">${m.bestDay[0]}</div></div>
-        <div class="record-card"><div class="record-lbl">MEJOR MES</div><div class="record-val" id="rec-best-month">${m.bestMonth[1].toFixed(2)} USDC</div><div class="record-sub">${m.bestMonth[0]}</div></div>
-        <div class="record-card"><div class="record-lbl">MAYOR COMISIÓN</div><div class="record-val" id="rec-max-comm">${Math.max(...m.completed.map(x => x.Ganancia_Total_USDC), 0).toFixed(2)} USDC</div><div class="record-sub">operación individual</div></div>
-        <div class="record-card"><div class="record-lbl">PROMEDIO DIARIO</div><div class="record-val" id="rec-daily-avg">${m.histDailyAvg.toFixed(2)} USDC</div><div class="record-sub">${m.completed.length} ops históricas</div></div>
+    <!-- RESUMEN COMPACTO: OBJETIVO + PROYECCIÓN + MARGEN + COMPARATIVA (SIN DUPLICADOS) -->
+    <div class="record-box general-pulse-card">
+      <div class="general-goal-head">
+        <span class="general-goal-title">Objetivo mensual</span>
+        <span class="general-goal-val">€${curGainEUR.toFixed(2)} <span style="color:var(--muted);font-weight:500">/ €366 (${((curGainEUR / 366) * 100).toFixed(0)}%)</span></span>
       </div>
-      <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;margin-top:10px">
-        <span>🎯 Objetivo mensual</span>
-        <span style="font-family:var(--font-mono)">€${curGainEUR.toFixed(2)} / €366</span>
+      <div class="portfolio-progress" style="height:7px;margin-top:6px">
+        <div class="portfolio-prog-eur" style="width:${Math.min((curGainEUR / 366) * 100, 100)}%"></div>
       </div>
-      <div class="portfolio-progress" style="margin-top:6px">
-        <div class="portfolio-prog-eur" style="width:${Math.min((curGainEUR / 366)*100, 100)}%"></div>
+      <div class="general-pulse-grid">
+        <div class="general-pulse-item">
+          <div class="general-pulse-lbl">PROYECCIÓN MES</div>
+          <div class="general-pulse-val" id="proj-monthly-gain" style="color:var(--blue)">€${m.projMonthlyEUR.toFixed(2)}</div>
+          <div class="general-pulse-sub">${m.activeDays}/${m.totalDaysInMonth} días activos</div>
+        </div>
+        <div class="general-pulse-item">
+          <div class="general-pulse-lbl">MARGEN / VOLUMEN</div>
+          <div class="general-pulse-val" id="proj-margin-vol">${m.marginOverVol.toFixed(2)}%</div>
+          <div class="general-pulse-sub">Faltan €${Math.max(366 - curGainEUR, 0).toFixed(2)} meta</div>
+        </div>
+        <div class="general-pulse-item">
+          <div class="general-pulse-lbl">VS ${m.compLabel.toUpperCase()}</div>
+          <div class="general-pulse-val" style="color:${m.diffGainPct >= 0 ? 'var(--green)' : 'var(--red)'}">${m.compGainAnt > 0 ? `${m.diffGainPct >= 0 ? '+' : ''}${m.diffGainPct.toFixed(1)}%` : '—'}</div>
+          <div class="general-pulse-sub">Ant: €${m.compGainAnt.toFixed(2)} · ${m.compOpsAnt} ops</div>
+        </div>
       </div>
-      <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:4px">
-        <span>${((curGainEUR / 366)*100).toFixed(1)}% completado</span>
-        <span>Faltan €${Math.max(366 - curGainEUR, 0).toFixed(2)}</span>
-      </div>
-    </div>
 
-    <!-- RENTABILIDAD Y PROYECCIÓN -->
-    <div class="record-box">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <div style="font-size:12px;font-weight:750">💰 Rentabilidad y Proyección · ${m.current[0]?.Periodo_Key || 'Octubre 2026'}</div>
-        <div style="font-size:10px;color:var(--muted)">${m.activeDays}/${m.totalDaysInMonth} días</div>
-      </div>
-      <div class="record-grid">
-        <div class="record-card"><div class="record-lbl">GANANCIA ACTUAL</div><div class="record-val" id="proj-cur-gain">€${curGainEUR.toFixed(2)}</div></div>
-        <div class="record-card"><div class="record-lbl">GANANCIA / OPERACIÓN</div><div class="record-val" id="proj-gain-op">€${(totalOps ? curGainEUR / totalOps : 0).toFixed(2)}</div></div>
-        <div class="record-card"><div class="record-lbl">PROYECCIÓN MENSUAL</div><div class="record-val" id="proj-monthly-gain" style="color:var(--blue)">€${m.projMonthlyEUR.toFixed(2)}</div></div>
-        <div class="record-card"><div class="record-lbl">MARGEN SOBRE VOLUMEN</div><div class="record-val" id="proj-margin-vol">${m.marginOverVol.toFixed(2)}%</div></div>
-      </div>
-    </div>
-
-    <!-- COMPARATIVA EQUIVALENTE -->
-    <div class="comp-bar">
-      <div class="comp-metric"><span>📊 <b>Comparativa equivalente:</b> ${pVal || 'Periodo'} vs ${m.compLabel}</span></div>
-      <div class="comp-metric"><span>Ganancia Actual: <b>€${curGainEUR.toFixed(2)}</b></span></div>
-      <div class="comp-metric"><span>Ganancia Anterior: <b>€${m.compGainAnt.toFixed(2)}</b></span></div>
-      <div class="comp-metric"><span>Variación: <b style="color:${m.diffGainPct >= 0 ? 'var(--green)' : 'var(--red)'}">${m.compGainAnt > 0 ? `${m.diffGainPct.toFixed(1)}%` : '—'}</b></span></div>
-      <div class="comp-metric"><span>Ops Actuales: <b>${totalOps}</b></span></div>
-      <div class="comp-metric"><span>Ops Anteriores: <b>${m.compOpsAnt}</b></span></div>
+      <details class="general-records-details">
+        <summary class="general-records-summary">
+          <span>Récords históricos</span>
+          <span class="general-records-hint">Mejor día $${m.bestDay[1].toFixed(2)} · Mejor mes $${m.bestMonth[1].toFixed(2)} ▾</span>
+        </summary>
+        <div class="record-grid" style="margin:10px 0 2px">
+          <div class="record-card"><div class="record-lbl">MEJOR DÍA</div><div class="record-val" id="rec-best-day">${m.bestDay[1].toFixed(2)} USDC</div><div class="record-sub">${m.bestDay[0]}</div></div>
+          <div class="record-card"><div class="record-lbl">MEJOR MES</div><div class="record-val" id="rec-best-month">${m.bestMonth[1].toFixed(2)} USDC</div><div class="record-sub">${m.bestMonth[0]}</div></div>
+          <div class="record-card"><div class="record-lbl">MAYOR COMISIÓN</div><div class="record-val" id="rec-max-comm">${Math.max(...m.completed.map(x => x.Ganancia_Total_USDC), 0).toFixed(2)} USDC</div><div class="record-sub">operación individual</div></div>
+          <div class="record-card"><div class="record-lbl">PROMEDIO HIST.</div><div class="record-val" id="rec-daily-avg">${m.histDailyAvg.toFixed(2)} USDC</div><div class="record-sub">${m.completed.length} ops totales</div></div>
+        </div>
+      </details>
     </div>
 
     <!-- GRÁFICO DIARIO Y ACUMULADO -->
@@ -1685,8 +1679,6 @@ function renderGeneralView(m) {
   runRouletteAnimation($("#rec-max-comm"), Math.max(...m.completed.map(x => x.Ganancia_Total_USDC), 0).toFixed(2), "", " USDC");
   runRouletteAnimation($("#rec-daily-avg"), m.histDailyAvg.toFixed(2), "", " USDC");
 
-  runRouletteAnimation($("#proj-cur-gain"), curGainEUR.toFixed(2), "€");
-  runRouletteAnimation($("#proj-gain-op"), (totalOps ? curGainEUR / totalOps : 0).toFixed(2), "€");
   runRouletteAnimation($("#proj-monthly-gain"), m.projMonthlyEUR.toFixed(2), "€");
   runRouletteAnimation($("#proj-margin-vol"), m.marginOverVol.toFixed(2), "", "%");
 }
