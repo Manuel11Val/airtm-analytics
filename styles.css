@@ -2413,63 +2413,58 @@ html[data-theme="dark"] .mobile-capsule-indicator {
 }
 
 /* ==========================================================================
-   Control Fiscal — Aligned with Liquid Glass Executive Theme
+   Control Fiscal — Aligned with Liquid Glass Executive Theme & Mobile Margins
    ========================================================================== */
-.fiscal-header-bar {
+#view-fiscal {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+.fiscal-top-strip {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
-  padding: 12px 16px;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-}
-.fiscal-header-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 0 2px;
   min-width: 0;
 }
-.fiscal-header-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: 750;
+.fiscal-top-title {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   color: var(--text);
-  letter-spacing: -0.01em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.fiscal-header-badge svg {
-  width: 15px;
-  height: 15px;
-  color: var(--blue);
-  flex-shrink: 0;
-}
-.fiscal-header-sub {
-  font-size: 11px;
+.fiscal-top-period {
+  font-size: 12px;
+  font-weight: 600;
   color: var(--muted);
 }
 .fiscal-year-select {
-  height: 32px;
-  padding: 0 28px 0 12px;
-  font-size: 12px;
+  height: 30px;
+  padding: 0 24px 0 11px;
+  font-size: 11.5px;
   font-weight: 700;
   border-radius: 999px;
   border: 1px solid var(--glass-border);
   background: var(--surface-card);
   color: var(--text);
+  flex-shrink: 0;
 }
 .fiscal-kpi-row {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+.fiscal-kpi-row > .apple-kpi-card {
+  min-width: 0;
+}
 .fiscal-ref-box {
-  padding: 15px 18px;
-  margin-bottom: 14px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  min-width: 0;
 }
 .fiscal-ref-head {
   display: flex;
@@ -2477,10 +2472,10 @@ html[data-theme="dark"] .mobile-capsule-indicator {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-bottom: 9px;
 }
 .fiscal-ref-title {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--text);
 }
@@ -2488,9 +2483,9 @@ html[data-theme="dark"] .mobile-capsule-indicator {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -2511,7 +2506,7 @@ html[data-theme="dark"] .mobile-capsule-indicator {
   background: currentColor;
 }
 .fiscal-progress-track {
-  height: 9px;
+  height: 8px;
   background: rgba(142, 142, 147, 0.18);
 }
 .fiscal-progress-fill {
@@ -2531,7 +2526,7 @@ html[data-theme="dark"] .mobile-capsule-indicator {
   font-family: var(--font-mono);
   color: var(--muted);
   margin-top: 7px;
-  gap: 8px;
+  gap: 6px;
 }
 .fiscal-ref-current {
   color: var(--text);
@@ -2540,16 +2535,22 @@ html[data-theme="dark"] .mobile-capsule-indicator {
 .fiscal-split-grid {
   grid-template-columns: 1fr 1fr;
   align-items: start;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 .fiscal-tables-col {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+  max-width: 100%;
 }
 .fiscal-tables-col .table-card,
 .fiscal-chart-card {
   margin-bottom: 0;
+  min-width: 0;
+  max-width: 100%;
 }
 .fiscal-disclaimer {
   font-size: 10.5px;
@@ -2565,12 +2566,40 @@ html[data-theme="dark"] .mobile-capsule-indicator {
   }
   .fiscal-kpi-span-mobile {
     grid-column: 1 / -1;
+    min-height: 58px !important;
+    padding: 9px 14px !important;
+    display: grid !important;
+    grid-template-columns: 1fr auto 1fr !important;
+    align-items: center !important;
+    gap: 8px;
   }
-  .fiscal-header-bar {
-    padding: 10px 12px;
+  .fiscal-kpi-span-mobile .kpi-head {
+    width: auto !important;
+    margin-bottom: 0 !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
   }
-  .fiscal-header-sub {
+  .fiscal-kpi-span-mobile .kpi-badge-info {
     display: none;
+  }
+  .fiscal-kpi-span-mobile .kpi-value {
+    width: auto !important;
+    font-size: 20px !important;
+    margin: 0 !important;
+    text-align: center !important;
+    justify-self: center !important;
+  }
+  .fiscal-kpi-span-mobile .kpi-delta {
+    margin-top: 0 !important;
+    justify-content: flex-end !important;
+    text-align: right !important;
+    justify-self: end !important;
+  }
+  .fiscal-top-period {
+    display: none;
+  }
+  .fiscal-ref-box {
+    padding: 12px 12px;
   }
 }
 
