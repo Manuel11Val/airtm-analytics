@@ -92,9 +92,8 @@ let euroChartCurrency = "EUR";
 let euroChartTimeframe = "Diario";
 let solesChartCurrency = "PEN";
 let solesChartTimeframe = "Diario";
-let timezoneMode = "ESPAÑA"; localStorage.setItem("airtm_timezone_mode", "ESPAÑA");
+let timezoneMode = localStorage.getItem("airtm_timezone_mode") || "ESPAÑA";
 let onlyAcceptorMode = localStorage.getItem("airtm_acceptor_mode") !== "ALL";
-let fiscalMode = "ahorro";
 let fiscalSelectedYear = null;
 let currentTheme = localStorage.getItem("airtm_theme_mode") || "dark";
 let fees = Object.assign(structuredClone(DEFAULT_FEES), JSON.parse(localStorage.getItem("airtm_fixed_fees_v2") || "{}"));
@@ -885,12 +884,12 @@ function computeMetrics(dfAll) {
   const dFrom = $("#dateFrom").value;
   const dTo = $("#dateTo").value;
 
+  const opIsoDate = x => `${x.Año}-${String(x.Mes_Num).padStart(2, "0")}-${String(x.Dia).padStart(2, "0")}`;
+
   if (currentGranularity === "Rango" && dFrom && dTo) {
-    const fromTime = new Date(`${dFrom}T00:00:00Z`).getTime();
-    const toTime = new Date(`${dTo}T23:59:59Z`).getTime();
     current = completed.filter(x => {
-      const t = x._created.getTime();
-      return t >= fromTime && t <= toTime;
+      const iso = opIsoDate(x);
+      return iso >= dFrom && iso <= dTo;
     });
   } else if (currentGranularity === "Mensual" && pVal && pVal !== "all") {
     current = dVal && dVal !== "Todos"
@@ -973,13 +972,15 @@ function computeMetrics(dfAll) {
     compLabel = `año anterior (${prevYear})`;
   } else if (currentGranularity === "Rango" && dFrom && dTo) {
     const fromTime = new Date(`${dFrom}T00:00:00Z`).getTime();
-    const toTime = new Date(`${dTo}T23:59:59Z`).getTime();
-    const duration = toTime - fromTime;
-    const prevFrom = fromTime - duration;
-    const prevTo = fromTime - 1000;
+    const toTime = new Date(`${dTo}T00:00:00Z`).getTime();
+    const spanDays = Math.max(1, Math.round((toTime - fromTime) / 86400000) + 1);
+    const prevToDt = new Date(fromTime - 86400000);
+    const prevFromDt = new Date(fromTime - spanDays * 86400000);
+    const prevFromIso = prevFromDt.toISOString().slice(0, 10);
+    const prevToIso = prevToDt.toISOString().slice(0, 10);
     const prevOps = completed.filter(x => {
-      const t = x._created.getTime();
-      return t >= prevFrom && t <= prevTo;
+      const iso = opIsoDate(x);
+      return iso >= prevFromIso && iso <= prevToIso;
     });
     compGainAnt = prevOps.reduce((s, x) => s + x.Ganancia_Total_USDC, 0) * rate.eur;
     compOpsAnt = prevOps.length;
@@ -992,7 +993,22 @@ function computeMetrics(dfAll) {
 
   const totalDaysInMonth = new Date(Date.UTC(current[0]?.Año || 2026, current[0]?.Mes_Num || 10, 0)).getUTCDate();
   const maxDayTracked = Math.max(...current.map(x => x.Dia), 1);
-  const projMonthlyEUR = maxDayTracked > 0 ? (curGainEUR / maxDayTracked) * totalDaysInMonth : curGainEUR;
+  const nowParts = getDateComponentsInTz(new Date(), timezoneMode);
+  const currentMonthKeyNow = `${nowParts.year}-${String(nowParts.month).padStart(2, "0")}`;
+  const monthsInScope = Math.max(new Set(current.map(x => x.Periodo_Key)).size, 1);
+  const isFullMonthView = currentGranularity === "Mensual" && (!dVal || dVal === "Todos");
+  const isCurrentCalendarMonth = isFullMonthView && pVal === currentMonthKeyNow;
+  let projMonthlyEUR = curGainEUR;
+  if (isFullMonthView) {
+    if (isCurrentCalendarMonth) {
+      const elapsedDays = Math.max(nowParts.day, maxDayTracked, 1);
+      projMonthlyEUR = (curGainEUR / elapsedDays) * totalDaysInMonth;
+    } else {
+      projMonthlyEUR = curGainEUR;
+    }
+  } else {
+    projMonthlyEUR = curGainEUR / monthsInScope;
+  }
   const totalVolumeMovidoEUR = eurIn + eurOut + (penIn + penOut) / (rate.pen || 3.52) * rate.eur;
   const marginOverVol = totalVolumeMovidoEUR > 0 ? (curGainEUR / totalVolumeMovidoEUR) * 100 : 0;
 
@@ -1025,7 +1041,10 @@ function computeMetrics(dfAll) {
     histDailyAvg,
     projMonthlyEUR,
     marginOverVol,
-    totalDaysInMonth
+    totalDaysInMonth,
+    monthsInScope,
+    isFullMonthView,
+    isCurrentCalendarMonth
   };
   metricCache.set(cacheKey, result);
   return result;
@@ -1398,8 +1417,12 @@ function renderGeneralView(m) {
   const avgOp = totalOps ? (commTotalUSDC / totalOps) : 0;
   const dailyPace = m.activeDays ? (commTotalUSDC / m.activeDays) : 0;
 
+  const pVal = $("#period").value;
+  const dVal = $("#day")?.value;
   const latestMonthKey = (m.completed[0] && m.completed[0].Periodo_Key) || "";
-  const bizumScopeOps = (currentGranularity === "Mensual") ? m.current : m.completed.filter(x => x.Periodo_Key === latestMonthKey);
+  const bizumScopeOps = (currentGranularity === "Mensual" && pVal && pVal !== "all")
+    ? (metricIndex.byMonth.get(pVal) || m.current)
+    : m.completed.filter(x => x.Periodo_Key === latestMonthKey);
   const bizumOps = bizumScopeOps.filter(x => (x["Payment Method"] || "").toLowerCase().includes("bizum"));
   const bizumRecibidos = bizumOps.filter(x => x.Type === "Retirar").length;
   const bizumEnviosVol = bizumOps.filter(x => x.Type === "Agregar").reduce((s, x) => s + num(x["Funds To Send Amount"]), 0);
@@ -1416,8 +1439,6 @@ function renderGeneralView(m) {
   const pctPEN = commTotalUSDC > 0 ? (m.commPEN_USDC / commTotalUSDC) * 100 : 9.2;
 
   let chartContextTitle = "Rendimiento Diario y Acumulado";
-  const pVal = $("#period").value;
-  const dVal = $("#day")?.value;
   const isSingleDayView = currentGranularity === "Mensual" && dVal && dVal !== "Todos";
   if (isSingleDayView) {
     chartContextTitle = `⏱️ Cronología Intradía (Orden por Orden) y Acumulado · Día ${dVal} de ${m.current[0]?.Periodo_Label || pVal}`;
@@ -1437,6 +1458,13 @@ function renderGeneralView(m) {
   const deltaGainSign = m.diffGainPct >= 0 ? "▲ +" : "▼ ";
   const deltaOpsClass = m.diffOpsPct >= 0 ? "pos" : "neg";
   const deltaOpsSign = m.diffOpsPct >= 0 ? "▲ +" : "▼ ";
+
+  const MONTHLY_GOAL_EUR = 366;
+  const goalMultiplier = currentGranularity === "Trimestral" ? 3 : (currentGranularity === "Anual" ? 12 : (currentGranularity === "Mensual" ? 1 : m.monthsInScope));
+  const targetGoalEUR = MONTHLY_GOAL_EUR * goalMultiplier;
+  const goalTitle = currentGranularity === "Mensual" ? "Objetivo mensual" : (currentGranularity === "Trimestral" ? "Objetivo trimestral" : (currentGranularity === "Anual" ? "Objetivo anual" : `Objetivo (${m.monthsInScope}m)`));
+  const projLabel = m.isFullMonthView ? (m.isCurrentCalendarMonth ? "PROYECCIÓN MES" : "CIERRE MES") : "MEDIA MENSUAL";
+  const projSub = m.isFullMonthView ? `${m.activeDays}/${m.totalDaysInMonth} días activos` : `${m.monthsInScope} ${m.monthsInScope === 1 ? 'mes' : 'meses'} · ${m.activeDays} días`;
 
   $("#view-general").innerHTML = `
     <!-- FILA PRINCIPAL KPI -->
@@ -1519,22 +1547,22 @@ function renderGeneralView(m) {
     <!-- RESUMEN COMPACTO: OBJETIVO + PROYECCIÓN + MARGEN + COMPARATIVA (SIN DUPLICADOS) -->
     <div class="record-box general-pulse-card">
       <div class="general-goal-head">
-        <span class="general-goal-title">Objetivo mensual</span>
-        <span class="general-goal-val">€${curGainEUR.toFixed(2)} <span style="color:var(--muted);font-weight:500">/ €366 (${((curGainEUR / 366) * 100).toFixed(0)}%)</span></span>
+        <span class="general-goal-title">${goalTitle}</span>
+        <span class="general-goal-val">€${curGainEUR.toFixed(2)} <span style="color:var(--muted);font-weight:500">/ €${targetGoalEUR.toLocaleString('es-ES')} (${((curGainEUR / targetGoalEUR) * 100).toFixed(0)}%)</span></span>
       </div>
       <div class="portfolio-progress" style="height:7px;margin-top:6px">
-        <div class="portfolio-prog-eur" style="width:${Math.min((curGainEUR / 366) * 100, 100)}%"></div>
+        <div class="portfolio-prog-eur" style="width:${Math.min((curGainEUR / targetGoalEUR) * 100, 100)}%"></div>
       </div>
       <div class="general-pulse-grid">
         <div class="general-pulse-item">
-          <div class="general-pulse-lbl">PROYECCIÓN MES</div>
+          <div class="general-pulse-lbl">${projLabel}</div>
           <div class="general-pulse-val" id="proj-monthly-gain" style="color:var(--blue)">€${m.projMonthlyEUR.toFixed(2)}</div>
-          <div class="general-pulse-sub">${m.activeDays}/${m.totalDaysInMonth} días activos</div>
+          <div class="general-pulse-sub">${projSub}</div>
         </div>
         <div class="general-pulse-item">
           <div class="general-pulse-lbl">MARGEN / VOLUMEN</div>
           <div class="general-pulse-val" id="proj-margin-vol">${m.marginOverVol.toFixed(2)}%</div>
-          <div class="general-pulse-sub">Faltan €${Math.max(366 - curGainEUR, 0).toFixed(2)} meta</div>
+          <div class="general-pulse-sub">${curGainEUR >= targetGoalEUR ? 'Meta alcanzada ✓' : `Faltan €${(targetGoalEUR - curGainEUR).toFixed(2)} meta`}</div>
         </div>
         <div class="general-pulse-item">
           <div class="general-pulse-lbl">VS ${m.compLabel.toUpperCase()}</div>
@@ -4105,7 +4133,7 @@ function renderFiscalView(m) {
   const diffYearPct = prevYearGainEUR > 0 ? ((totalGainEUR - prevYearGainEUR) / prevYearGainEUR) * 100 : 0;
   const diffSign = diffYearPct >= 0 ? "+" : "";
 
-  // Desglose trimestral Q1-Q4
+  // Desglose trimestral Q1-Q4 (reparto proporcional de la cuota anual estimada)
   const quarters = [1, 2, 3, 4].map(q => {
     const qOps = opsYear.filter(x => x.Trimestre === `Q${q}`);
     const qGainEUR = qOps.reduce((s, x) => s + x.Ganancia_Total_USDC, 0) * m.rate.eur;
@@ -4113,7 +4141,7 @@ function renderFiscalView(m) {
       name: `Q${q}`,
       ops: qOps.length,
       gain: qGainEUR,
-      irpf: 0 // Retención informativa en pagos fraccionados o regularización anual
+      irpf: totalGainEUR > 0 ? (qGainEUR / totalGainEUR) * cuotaFinal : 0
     };
   });
 
@@ -4135,8 +4163,8 @@ function renderFiscalView(m) {
   const pctBarra = Math.min((totalGainEUR / UMBRAL_ANDALUCIA) * 100, 100);
   const bajoReferencia = totalGainEUR <= UMBRAL_ANDALUCIA;
 
-  // Periodo activo label
-  const pLabel = m.current[0]?.Periodo_Label || `${MESES_LARGOS(m.current[0]?.Mes_Num || 10)} ${fiscalSelectedYear}`;
+  // Etiqueta coherente con el ejercicio fiscal seleccionado
+  const pLabel = `Ejercicio ${fiscalSelectedYear}`;
 
   $("#view-fiscal").innerHTML = `
     <div class="fiscal-top-strip">
@@ -4393,7 +4421,6 @@ window.switchFiscalYear = y => {
   fiscalSelectedYear = parseInt(y, 10);
   renderFiscalView(computeMetrics(processedOps));
 };
-window.switchFiscalMode = m => { fiscalMode = m; renderFiscalView(computeMetrics(processedOps)); };
 
 function renderTarifasView() {
   const discoveredMethods = new Set();
