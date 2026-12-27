@@ -2552,6 +2552,15 @@ html[data-theme="dark"] .mobile-capsule-indicator {
   min-width: 0;
   max-width: 100%;
 }
+.fiscal-tables-col .table-scroll,
+.fiscal-chart-card .chart-canvas-wrap {
+  -webkit-overflow-scrolling: touch;
+  overflow-x: auto;
+  touch-action: pan-x pan-y;
+}
+.fiscal-tables-col .apple-data-table {
+  min-width: 340px;
+}
 .fiscal-disclaimer {
   font-size: 10.5px;
   color: var(--muted);

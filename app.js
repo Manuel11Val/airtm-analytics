@@ -4097,7 +4097,7 @@ function renderFiscalView(m) {
           <div class="chart-title">Ganancia Airtm por mes (${fiscalSelectedYear})</div>
         </div>
         <div class="chart-canvas-wrap">
-          <div class="chart-canvas-inner">
+          <div class="chart-canvas-inner" id="fiscalChartInner">
             <canvas id="fiscalMonthlyChartCanvas"></canvas>
           </div>
         </div>
@@ -4128,9 +4128,24 @@ function initFiscalMonthlyChart(opsYear, eurRate) {
     }
   });
 
-  const labels = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"].map(m => `${m} ${fiscalSelectedYear}`);
+  const isMobile = window.innerWidth <= 768;
+  const labels = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
   const data = monthGains.map(v => +v.toFixed(2));
+  let acc = 0;
+  const lineData = data.map(v => {
+    acc += v;
+    return +acc.toFixed(2);
+  });
   const isDark = currentTheme === "dark";
+
+  const fiscalInner = $("#fiscalChartInner");
+  if (fiscalInner) {
+    if (isMobile) {
+      fiscalInner.style.width = Math.max(window.innerWidth - 36, labels.length * 46) + "px";
+    } else {
+      fiscalInner.style.width = "100%";
+    }
+  }
 
   const fiscalLabelsPlugin = {
     id: "fiscalBarLabels",
@@ -4142,23 +4157,27 @@ function initFiscalMonthlyChart(opsYear, eurRate) {
         const val = data[idx];
         if (val > 0) {
           const text = `€${val.toFixed(2)}`;
-          ctx.font = "800 11px -apple-system, 'SF Mono', monospace";
+          const fontSize = isMobile ? 10.5 : 11.5;
+          ctx.font = `800 ${fontSize}px -apple-system, 'SF Pro Text', 'SF Mono', Menlo, monospace`;
           ctx.textAlign = "center";
           const barHeight = bar.base - bar.y;
 
-          if (barHeight >= 40) {
+          if (barHeight >= 44) {
             ctx.save();
             ctx.translate(bar.x, bar.y + barHeight / 2);
             ctx.rotate(-Math.PI / 2);
+            ctx.textBaseline = "middle";
             ctx.fillStyle = "#ffffff";
-            ctx.shadowColor = "rgba(0, 0, 0, 0.7)";
-            ctx.shadowBlur = 3;
+            ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+            ctx.shadowBlur = 4;
             ctx.fillText(text, 0, 0);
             ctx.restore();
           } else {
             ctx.fillStyle = isDark ? "#ffffff" : "#1d1d1f";
             ctx.textBaseline = "bottom";
-            ctx.fillText(text, bar.x, bar.y - 3);
+            ctx.shadowColor = isDark ? "rgba(0,0,0,0.7)" : "rgba(255,255,255,0.9)";
+            ctx.shadowBlur = 3;
+            ctx.fillText(text, bar.x, Math.max(14, bar.y - 4));
           }
         }
       });
@@ -4170,35 +4189,71 @@ function initFiscalMonthlyChart(opsYear, eurRate) {
     type: "bar",
     data: {
       labels,
-      datasets: [{
-        data,
-        backgroundColor: "#0284c7",
-        borderRadius: 4,
-        maxBarThickness: 34,
-        barPercentage: 0.88
-      }]
+      datasets: [
+        {
+          label: "Ganancia mes (€)",
+          data,
+          backgroundColor: isDark ? "#2997ff" : "#1d8cf8",
+          hoverBackgroundColor: "#00c7be",
+          borderRadius: 999,
+          borderSkipped: false,
+          maxBarThickness: isMobile ? 28 : 34,
+          order: 2
+        },
+        {
+          type: "line",
+          label: "Acumulado anual (€)",
+          data: lineData,
+          borderColor: "#ff9500",
+          backgroundColor: "rgba(255, 149, 0, 0.08)",
+          borderWidth: 2.2,
+          pointRadius: isMobile ? 2.5 : 3,
+          pointBackgroundColor: "#ff9500",
+          tension: 0.35,
+          fill: false,
+          order: 1
+        }
+      ]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
       scales: {
         x: {
           grid: { display: false },
-          ticks: { color: "#86868b", font: { size: 9 }, maxRotation: 45 }
+          ticks: {
+            color: "#86868b",
+            font: { size: isMobile ? 10 : 10.5, weight: "600" },
+            maxRotation: 0
+          }
         },
         y: {
-          title: { display: true, text: "EUR", color: "#86868b", font: { size: 10, weight: "700" } },
           grid: { color: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.06)" },
-          ticks: { color: "#86868b", font: { size: 9, family: "SF Mono, monospace" } },
-          suggestedMax: 800,
-          grace: "15%"
+          ticks: {
+            color: "#86868b",
+            font: { size: 9.5, family: "SF Mono, monospace" },
+            callback: v => `€${v}`
+          },
+          grace: "14%"
         }
       },
       plugins: {
-        legend: { display: false },
+        legend: {
+          display: true,
+          position: "top",
+          align: "end",
+          labels: {
+            boxWidth: 8,
+            boxHeight: 8,
+            usePointStyle: true,
+            color: isDark ? "#a1a8b8" : "#4b5563",
+            font: { size: 10, weight: "600" }
+          }
+        },
         tooltip: {
           callbacks: {
-            label: c => ` Ganancia: €${c.raw.toFixed(2)}`
+            label: c => ` ${c.dataset.label}: €${Number(c.raw || 0).toFixed(2)}`
           }
         }
       }
