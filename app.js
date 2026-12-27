@@ -3987,70 +3987,66 @@ function renderFiscalView(m) {
   const pLabel = m.current[0]?.Periodo_Label || `${MESES_LARGOS(m.current[0]?.Mes_Num || 10)} ${fiscalSelectedYear}`;
 
   $("#view-fiscal").innerHTML = `
-    <div style="display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:20px">
-      <div style="background:var(--surface-card);border:1px solid var(--glass-border);padding:5px 14px;border-radius:999px;font-size:11px;font-weight:600;margin-bottom:10px;display:inline-flex;align-items:center;gap:6px">
-        📅 <b>${pLabel} • Todos los días</b>
+    <div class="fiscal-header-bar">
+      <div class="fiscal-header-meta">
+        <span class="fiscal-header-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-5 9 5M5 10h14M6.5 10v8M11 10v8M13 10v8M17.5 10v8M4 20h16"/></svg>
+          <span>Control Fiscal · ${pLabel}</span>
+        </span>
+        <span class="fiscal-header-sub">Solo ganancia real Airtm (sin ingresos externos ni datos manuales)</span>
       </div>
-      <div style="font-size:22px;font-weight:800;letter-spacing:-0.5px;display:flex;align-items:center;gap:8px;justify-content:center">
-        <span>🏛</span> Monitor Fiscal (Ejercicio ${fiscalSelectedYear})
-      </div>
-      <div style="font-size:11px;color:var(--muted);margin-top:6px;max-width:700px">
-        Esta pestaña analiza exclusivamente la ganancia obtenida en Airtm. No mezcla otros ingresos personales ni requiere datos introducidos manualmente.
-      </div>
-      <div style="margin-top:10px">
-        <select id="fiscalYearSelect" onchange="switchFiscalYear(this.value)" style="height:28px;font-size:11px;padding:0 24px 0 10px;font-weight:700;border-radius:10px">
+      <div class="fiscal-header-controls">
+        <select id="fiscalYearSelect" class="fiscal-year-select" onchange="switchFiscalYear(this.value)" aria-label="Ejercicio fiscal">
           ${availableYears.map(y => `<option value="${y}" ${y === fiscalSelectedYear ? 'selected' : ''}>Ejercicio ${y}</option>`).join('')}
         </select>
       </div>
     </div>
 
     <!-- 3 TARJETAS SUPERIORES -->
-    <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:12px;margin-bottom:16px">
+    <div class="kpi-row fiscal-kpi-row">
       <div class="apple-kpi-card" style="border-top:3px solid var(--blue)">
         <div class="kpi-head"><span class="kpi-label">GANANCIA AIRTM ${fiscalSelectedYear}</span><span class="kpi-badge-info">ⓘ</span></div>
         <div class="kpi-value" id="kpi-fiscal-base">€${totalGainEUR.toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
-        <div class="kpi-delta">${prevYearGainEUR > 0 ? `${diffSign}${diffYearPct.toFixed(1)}% vs periodo ant.` : 'vs periodo ant.'}</div>
+        <div class="kpi-delta ${diffYearPct >= 0 ? 'pos' : 'neg'}">${prevYearGainEUR > 0 ? `${diffSign}${diffYearPct.toFixed(1)}% vs ${fiscalSelectedYear - 1}` : `Ejercicio ${fiscalSelectedYear}`}</div>
       </div>
       <div class="apple-kpi-card" style="border-top:3px solid var(--green)">
         <div class="kpi-head"><span class="kpi-label">IRPF ESTIMADO AIRTM</span><span class="kpi-badge-info">ⓘ</span></div>
         <div class="kpi-value" id="kpi-fiscal-cuota" style="color:${cuotaFinal > 0 ? 'var(--red)' : 'var(--text)'}">€${cuotaFinal.toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
-        <div class="kpi-delta">vs periodo ant.</div>
+        <div class="kpi-delta">Escala estatal + autonómica</div>
       </div>
-      <div class="apple-kpi-card" style="border-top:3px solid var(--purple)">
+      <div class="apple-kpi-card fiscal-kpi-span-mobile" style="border-top:3px solid var(--purple)">
         <div class="kpi-head"><span class="kpi-label">TIPO EFECTIVO ESTIMADO</span><span class="kpi-badge-info">ⓘ</span></div>
         <div class="kpi-value" id="kpi-fiscal-rate">${tipoEfectivo.toFixed(2)}%</div>
-        <div class="kpi-delta">vs periodo ant.</div>
+        <div class="kpi-delta">${opsYear.length} operaciones en ${fiscalSelectedYear}</div>
       </div>
     </div>
 
     <!-- BARRA DE REFERENCIA VISUAL ESTATAL / ANDALUCÍA -->
-    <div class="record-box" style="margin-bottom:18px;padding:16px 20px">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
-        <div style="font-size:12px;font-weight:750;display:flex;align-items:center;gap:6px">
-          <span>📊</span> Referencia visual: 5.550 € estatal / 5.790 € Andalucía
-        </div>
-        <div style="font-size:11px;font-weight:750;display:flex;align-items:center;gap:6px;color:${bajoReferencia ? 'var(--green)' : 'var(--red)'}">
-          <span>${bajoReferencia ? '🟢' : '🔴'}</span> ${bajoReferencia ? 'BAJO REFERENCIA' : 'SUPERA REFERENCIA'}
-        </div>
+    <div class="record-box fiscal-ref-box">
+      <div class="fiscal-ref-head">
+        <div class="fiscal-ref-title">Referencia anual: 5.550 € estatal · 5.790 € Andalucía</div>
+        <span class="fiscal-status-pill ${bajoReferencia ? 'is-ok' : 'is-warn'}">
+          <span class="fiscal-status-dot"></span>
+          ${bajoReferencia ? 'Bajo referencia' : 'Supera referencia'}
+        </span>
       </div>
-      <div class="portfolio-progress" style="height:10px;background:rgba(128,128,128,0.18)">
-        <div style="background:var(--blue);width:${pctBarra}%;height:100%;border-radius:99px;transition:width .5s ease"></div>
+      <div class="portfolio-progress fiscal-progress-track">
+        <div class="fiscal-progress-fill ${bajoReferencia ? '' : 'is-warn'}" style="width:${pctBarra}%"></div>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;font-family:var(--font-mono);color:var(--muted);margin-top:6px">
+      <div class="fiscal-ref-scale">
         <span>0,00 €</span>
-        <span style="color:var(--text);font-weight:600">Ganancia Airtm: €${totalGainEUR.toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+        <span class="fiscal-ref-current">Ganancia Airtm: €${totalGainEUR.toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
         <span>5.790,00 €</span>
       </div>
     </div>
 
     <!-- GRID SPLIT: TABLAS A LA IZQUIERDA Y GRÁFICO MENSUAL A LA DERECHA -->
-    <div class="split-grid" style="grid-template-columns: 1fr 1fr;align-items:start;margin-bottom:16px">
-      <!-- COLUMNA IZQUIERDA: DESGLOSE TRIMESTRAL Y COMPARATIVO ANUAL -->
-      <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="split-grid fiscal-split-grid">
+      <div class="fiscal-tables-col">
         <!-- DESGLOSE TRIMESTRAL -->
-        <div class="table-card" style="margin-bottom:0">
-          <div style="font-size:13px;font-weight:750;margin-bottom:10px;display:flex;align-items:center;gap:6px">
-            <span>🗓</span> Desglose Trimestral (${fiscalSelectedYear})
+        <div class="table-card">
+          <div class="table-header-row">
+            <div class="table-title">Desglose Trimestral (${fiscalSelectedYear})</div>
           </div>
           <div class="table-scroll">
             <table class="apple-data-table">
@@ -4059,7 +4055,7 @@ function renderFiscalView(m) {
                   <th>PERIODO</th>
                   <th style="text-align:right">OPS</th>
                   <th style="text-align:right">GANANCIA (€)</th>
-                  <th style="text-align:right">IRPF ESTIMADO (€)</th>
+                  <th style="text-align:right">IRPF EST. (€)</th>
                 </tr>
               </thead>
               <tbody>
@@ -4077,9 +4073,9 @@ function renderFiscalView(m) {
         </div>
 
         <!-- COMPARATIVO ANUAL CONSOLIDADO -->
-        <div class="table-card" style="margin-bottom:0">
-          <div style="font-size:13px;font-weight:750;margin-bottom:10px;display:flex;align-items:center;gap:6px">
-            <span>📊</span> Comparativo Anual Consolidado — Airtm
+        <div class="table-card">
+          <div class="table-header-row">
+            <div class="table-title">Comparativo Anual — Airtm</div>
           </div>
           <div class="table-scroll">
             <table class="apple-data-table">
@@ -4087,8 +4083,8 @@ function renderFiscalView(m) {
                 <tr>
                   <th>AÑO FISCAL</th>
                   <th style="text-align:right">OPS</th>
-                  <th style="text-align:right">GANANCIA AIRTM (€)</th>
-                  <th style="text-align:right">IRPF AIRTM ESTIMADO (€)</th>
+                  <th style="text-align:right">GANANCIA (€)</th>
+                  <th style="text-align:right">IRPF EST. (€)</th>
                 </tr>
               </thead>
               <tbody>
@@ -4107,19 +4103,18 @@ function renderFiscalView(m) {
       </div>
 
       <!-- COLUMNA DERECHA: GRÁFICO DE GANANCIA AIRTM POR MES -->
-      <div class="chart-box-card" style="margin-bottom:0;height:100%;display:flex;flex-direction:column">
-        <div class="chart-header" style="justify-content:center;margin-bottom:14px">
-          <div class="chart-title" style="font-size:13px">Ganancia Airtm por mes</div>
+      <div class="chart-box-card fiscal-chart-card">
+        <div class="chart-header">
+          <div class="chart-title">Ganancia Airtm por mes (${fiscalSelectedYear})</div>
         </div>
-        <div class="chart-canvas-wrap" style="height:360px">
+        <div class="chart-canvas-wrap">
           <canvas id="fiscalMonthlyChartCanvas"></canvas>
         </div>
       </div>
     </div>
 
-    <!-- DISCLAIMER LEGAL -->
-    <div style="font-size:10px;color:var(--muted);text-align:center;margin-top:10px;padding:8px 12px;line-height:1.5">
-      La estimación es orientativa y se basa únicamente en la ganancia de Airtm disponible en los datos. No incorpora otros ingresos, pérdidas compensables, deducciones ni circunstancias personales.
+    <div class="fiscal-disclaimer">
+      Estimación orientativa basada únicamente en la ganancia de Airtm disponible en los datos. No incorpora otros ingresos, pérdidas compensables ni deducciones personales.
     </div>
   `;
 
