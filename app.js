@@ -998,6 +998,21 @@ function computeMetrics(dfAll) {
   const monthsInScope = Math.max(new Set(current.map(x => x.Periodo_Key)).size, 1);
   const isFullMonthView = currentGranularity === "Mensual" && (!dVal || dVal === "Todos");
   const isCurrentCalendarMonth = isFullMonthView && pVal === currentMonthKeyNow;
+
+  // Objetivo mensual dinámico basado en el historial (media de hasta los últimos 6 meses cerrados)
+  const closedMonthEntries = Object.entries(monthGains)
+    .filter(([k, val]) => k !== currentMonthKeyNow && val > 0)
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .slice(0, 6);
+  const refMonthEntries = closedMonthEntries.length
+    ? closedMonthEntries
+    : Object.entries(monthGains).filter(([, val]) => val > 0).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6);
+  const histMonthlyAvgEUR = refMonthEntries.length
+    ? (refMonthEntries.reduce((s, [, v]) => s + v, 0) / refMonthEntries.length) * rate.eur
+    : 366;
+  const dynamicMonthlyGoalEUR = Math.max(50, Math.round(histMonthlyAvgEUR / 5) * 5);
+  const goalBasisMonths = refMonthEntries.length;
+
   let projMonthlyEUR = curGainEUR;
   if (isFullMonthView) {
     if (isCurrentCalendarMonth) {
@@ -1044,7 +1059,9 @@ function computeMetrics(dfAll) {
     totalDaysInMonth,
     monthsInScope,
     isFullMonthView,
-    isCurrentCalendarMonth
+    isCurrentCalendarMonth,
+    dynamicMonthlyGoalEUR,
+    goalBasisMonths
   };
   metricCache.set(cacheKey, result);
   return result;
@@ -1459,10 +1476,11 @@ function renderGeneralView(m) {
   const deltaOpsClass = m.diffOpsPct >= 0 ? "pos" : "neg";
   const deltaOpsSign = m.diffOpsPct >= 0 ? "▲ +" : "▼ ";
 
-  const MONTHLY_GOAL_EUR = 366;
+  const MONTHLY_GOAL_EUR = m.dynamicMonthlyGoalEUR || 366;
   const goalMultiplier = currentGranularity === "Trimestral" ? 3 : (currentGranularity === "Anual" ? 12 : (currentGranularity === "Mensual" ? 1 : m.monthsInScope));
   const targetGoalEUR = MONTHLY_GOAL_EUR * goalMultiplier;
-  const goalTitle = currentGranularity === "Mensual" ? "Objetivo mensual" : (currentGranularity === "Trimestral" ? "Objetivo trimestral" : (currentGranularity === "Anual" ? "Objetivo anual" : `Objetivo (${m.monthsInScope}m)`));
+  const goalBasisNote = m.goalBasisMonths > 0 ? ` · Media ${m.goalBasisMonths}m` : "";
+  const goalTitle = (currentGranularity === "Mensual" ? "Objetivo mensual" : (currentGranularity === "Trimestral" ? "Objetivo trimestral" : (currentGranularity === "Anual" ? "Objetivo anual" : `Objetivo (${m.monthsInScope}m)`))) + `<span style="color:var(--muted);font-weight:500;font-size:11px">${goalBasisNote}</span>`;
   const projLabel = m.isFullMonthView ? (m.isCurrentCalendarMonth ? "PROYECCIÓN MES" : "CIERRE MES") : "MEDIA MENSUAL";
   const projSub = m.isFullMonthView ? `${m.activeDays}/${m.totalDaysInMonth} días activos` : `${m.monthsInScope} ${m.monthsInScope === 1 ? 'mes' : 'meses'} · ${m.activeDays} días`;
 
@@ -1470,27 +1488,27 @@ function renderGeneralView(m) {
     <!-- FILA PRINCIPAL KPI -->
     <div class="kpi-row">
       <div class="apple-kpi-card" style="border-top: 3px solid var(--blue)">
-        <div class="kpi-head"><span class="kpi-label">GANANCIA GLOBAL (€)</span><span class="kpi-badge-info">ⓘ</span></div>
+        <div class="kpi-head"><span class="kpi-label">GANANCIA GLOBAL (€)</span></div>
         <div class="kpi-value" id="kpi-global-eur">€${curGainEUR.toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
         <div class="kpi-delta ${deltaGainClass}">${m.compGainAnt > 0 ? `${deltaGainSign}${Math.abs(m.diffGainPct).toFixed(1)}% vs ${m.compLabel}` : `Base ${m.compLabel}`}</div>
       </div>
       <div class="apple-kpi-card" style="border-top: 3px solid var(--green)">
-        <div class="kpi-head"><span class="kpi-label">COMISIONES TOTALES</span><span class="kpi-badge-info">ⓘ</span></div>
+        <div class="kpi-head"><span class="kpi-label">COMISIONES TOTALES</span></div>
         <div class="kpi-value" id="kpi-total-comm">$${commTotalUSDC.toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
         <div class="kpi-delta ${deltaGainClass}">${m.compGainAnt > 0 ? `${deltaGainSign}${Math.abs(m.diffGainPct).toFixed(1)}% vs ${m.compLabel}` : `Base ${m.compLabel}`}</div>
       </div>
       <div class="apple-kpi-card" style="border-top: 3px solid #0071e3">
-        <div class="kpi-head"><span class="kpi-label">SOLO OPS EUR</span><span class="kpi-badge-info">ⓘ</span></div>
+        <div class="kpi-head"><span class="kpi-label">SOLO OPS EUR</span></div>
         <div class="kpi-value" id="kpi-eur-gain">€${commEUR_EUR.toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
         <div class="kpi-delta">${m.commEUR_USDC.toFixed(2)} USDC</div>
       </div>
       <div class="apple-kpi-card" style="border-top: 3px solid var(--orange)">
-        <div class="kpi-head"><span class="kpi-label">SOLO OPS PEN</span><span class="kpi-badge-info">ⓘ</span></div>
+        <div class="kpi-head"><span class="kpi-label">SOLO OPS PEN</span></div>
         <div class="kpi-value" id="kpi-pen-gain">S/. ${commPEN_PEN.toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
         <div class="kpi-delta">${m.commPEN_USDC.toFixed(2)} USDC</div>
       </div>
       <div class="apple-kpi-card" style="border-top: 3px solid var(--purple)">
-        <div class="kpi-head"><span class="kpi-label">OPERACIONES P2P</span><span class="kpi-badge-info">ⓘ</span></div>
+        <div class="kpi-head"><span class="kpi-label">OPERACIONES P2P</span></div>
         <div class="kpi-value" id="kpi-total-ops">${totalOps}</div>
         <div class="kpi-delta ${deltaOpsClass}">${m.compOpsAnt > 0 ? `${deltaOpsSign}${Math.abs(m.diffOpsPct).toFixed(1)}% vs ${m.compLabel}` : `${totalOps} operaciones`}</div>
       </div>
@@ -4177,17 +4195,17 @@ function renderFiscalView(m) {
     <!-- 3 TARJETAS SUPERIORES -->
     <div class="kpi-row fiscal-kpi-row">
       <div class="apple-kpi-card" style="border-top:3px solid var(--blue)">
-        <div class="kpi-head"><span class="kpi-label">GANANCIA AIRTM ${fiscalSelectedYear}</span><span class="kpi-badge-info">ⓘ</span></div>
+        <div class="kpi-head"><span class="kpi-label">GANANCIA AIRTM ${fiscalSelectedYear}</span></div>
         <div class="kpi-value" id="kpi-fiscal-base">€${totalGainEUR.toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
         <div class="kpi-delta ${diffYearPct >= 0 ? 'pos' : 'neg'}">${prevYearGainEUR > 0 ? `${diffSign}${diffYearPct.toFixed(1)}% vs ${fiscalSelectedYear - 1}` : `Ejercicio ${fiscalSelectedYear}`}</div>
       </div>
       <div class="apple-kpi-card" style="border-top:3px solid var(--green)">
-        <div class="kpi-head"><span class="kpi-label">IRPF ESTIMADO</span><span class="kpi-badge-info">ⓘ</span></div>
+        <div class="kpi-head"><span class="kpi-label">IRPF ESTIMADO</span></div>
         <div class="kpi-value" id="kpi-fiscal-cuota" style="color:${cuotaFinal > 0 ? 'var(--red)' : 'var(--text)'}">€${cuotaFinal.toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
         <div class="kpi-delta">Escala estatal + aut.</div>
       </div>
       <div class="apple-kpi-card fiscal-kpi-span-mobile" style="border-top:3px solid var(--purple)">
-        <div class="kpi-head"><span class="kpi-label">TIPO EFECTIVO</span><span class="kpi-badge-info">ⓘ</span></div>
+        <div class="kpi-head"><span class="kpi-label">TIPO EFECTIVO</span></div>
         <div class="kpi-value" id="kpi-fiscal-rate">${tipoEfectivo.toFixed(2)}%</div>
         <div class="kpi-delta">${opsYear.length} ops · ${fiscalSelectedYear}</div>
       </div>
@@ -4505,7 +4523,12 @@ function renderTarifasView() {
       }).join('')}
     </div>
 
-    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:10px">
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:10px;flex-wrap:wrap">
+      <button class="apple-btn" onclick="exportFeesConfig()">📤 Exportar JSON</button>
+      <label class="apple-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:5px">
+        📥 Importar JSON
+        <input type="file" accept=".json,application/json" style="display:none" onchange="importFeesConfig(this)">
+      </label>
       <button class="apple-btn" onclick="resetAllFees()">↩️ Restaurar tarifas predeterminadas</button>
     </div>
   `;
@@ -4558,6 +4581,58 @@ window.updateSingleFee = (k, v) => {
   } else {
     renderActiveTab();
   }
+};
+
+window.exportFeesConfig = () => {
+  const payload = {
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    fees,
+    hiddenMethods
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `AirTM_Tarifas_Config_${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast("📤 Configuración de tarifas exportada");
+};
+
+window.importFeesConfig = input => {
+  const file = input?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(String(e.target?.result || "{}"));
+      if (!parsed || typeof parsed.fees !== "object") throw new Error("Formato inválido");
+      fees = Object.assign(structuredClone(DEFAULT_FEES), parsed.fees);
+      if (Array.isArray(parsed.hiddenMethods)) hiddenMethods = parsed.hiddenMethods;
+      localStorage.setItem("airtm_fixed_fees_v2", JSON.stringify(fees));
+      localStorage.setItem("airtm_hidden_methods", JSON.stringify(hiddenMethods));
+      if (processedOps && processedOps.length) {
+        processedOps.forEach(op => {
+          const fixedFee = op.Is_Acceptor_Bool ? getFixedFee(op["Payment Method"], op.Type) : 0.0;
+          op.Comision_Fija_USD = fixedFee;
+          op.Ganancia_Total_USDC = (op["Peer Commission"] || 0) + fixedFee;
+        });
+        rebuildMetricIndex();
+      }
+      metricCache.clear();
+      toast("📥 Tarifas importadas y recalculadas");
+      renderTarifasView();
+    } catch (err) {
+      console.warn("Error importando tarifas:", err);
+      toast("Archivo JSON de tarifas no válido");
+    } finally {
+      if (input) input.value = "";
+    }
+  };
+  reader.readAsText(file);
 };
 
 window.resetAllFees = () => {
