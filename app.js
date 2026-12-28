@@ -4913,19 +4913,28 @@ window.printReport = function() {
 })();
 
 window.addEventListener("DOMContentLoaded", () => {
-  applyTheme(currentTheme);
-  syncPeriodSelectors();
-  renderActiveTab();
-  updateCacheStatus();
-  restoreDashboardCache();
-  setTimeout(updateNavIndicator, 150);
-  initSilkyMobileCapsuleDock();
-  initCollapsibleTableCards();
+  const bootAirtmPro = () => {
+    applyTheme(currentTheme);
+    syncPeriodSelectors();
+    renderActiveTab();
+    updateCacheStatus();
+    restoreDashboardCache();
+    setTimeout(updateNavIndicator, 150);
+    initSilkyMobileCapsuleDock();
+    initCollapsibleTableCards();
 
-  // El dashboard aparece inmediatamente con la última copia válida; Drive se actualiza en segundo plano.
-  setTimeout(() => {
-    performDriveSync({ silent: !!processedOps.length });
-  }, processedOps.length ? 250 : 350);
+    // El dashboard aparece inmediatamente con la última copia válida; Drive se actualiza en segundo plano.
+    setTimeout(() => {
+      performDriveSync({ silent: !!processedOps.length });
+    }, processedOps.length ? 250 : 350);
+  };
+
+  if (typeof window.runAirtmAuthGate === "function") {
+    window.runAirtmAuthGate("AirTM Pro Analytics", bootAirtmPro);
+  } else {
+    document.documentElement.classList.remove("auth-gate-pending");
+    bootAirtmPro();
+  }
 });
 
 /* ============================================================================

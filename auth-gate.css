@@ -1,0 +1,213 @@
+/* Revolut / Apple Wallet Face ID + Supabase Auth Gate (unificado con Capital & Ledger) */
+html.auth-gate-pending body {
+  background: #070B12 !important;
+  overflow: hidden !important;
+}
+html.auth-gate-pending body > *:not(#ledger-auth-gate) {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+#ledger-auth-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(48px, calc(env(safe-area-inset-top, 0px) + 32px)) 24px max(34px, calc(env(safe-area-inset-bottom, 0px) + 22px));
+  background:
+    radial-gradient(ellipse 80% 50% at 15% 0%, rgba(10, 132, 255, 0.22) 0%, transparent 62%),
+    radial-gradient(ellipse 75% 48% at 88% 100%, rgba(48, 209, 88, 0.14) 0%, transparent 60%),
+    linear-gradient(180deg, #070B12 0%, #0A101B 52%, #06090F 100%);
+  color: #F5F7FA;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+}
+
+#ledger-auth-gate.is-unlocking {
+  opacity: 0;
+  transform: scale(1.03);
+  filter: blur(10px);
+  pointer-events: none;
+}
+
+.auth-gate-shell {
+  width: 100%;
+  max-width: 360px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.auth-gate-hero {
+  margin-top: auto;
+  margin-bottom: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  padding-bottom: 24px;
+}
+
+.auth-gate-emblem-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-gate-emblem-glow {
+  position: absolute;
+  width: 124px;
+  height: 124px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(10, 132, 255, 0.28) 0%, rgba(48, 209, 88, 0.12) 45%, transparent 72%);
+  filter: blur(18px);
+  animation: authEmblemPulse 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.auth-gate-emblem {
+  position: relative;
+  width: 74px;
+  height: 74px;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 100%);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45), inset 0 1.5px 0 rgba(255, 255, 255, 0.32), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.auth-gate-emblem-dot {
+  position: absolute;
+  bottom: -3px;
+  right: -3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #30D158;
+  border: 2.5px solid #080D16;
+  box-shadow: 0 0 12px rgba(48, 209, 88, 0.65);
+}
+
+.auth-gate-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #FFFFFF;
+  line-height: 1.15;
+}
+
+.auth-gate-subtitle {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgba(235, 240, 250, 0.54);
+  letter-spacing: -0.01em;
+  max-width: 260px;
+  line-height: 1.4;
+}
+
+.auth-gate-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.auth-gate-input {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.04) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  color: #FFFFFF;
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+  box-sizing: border-box;
+}
+
+.auth-gate-input::placeholder {
+  color: rgba(235, 240, 250, 0.42);
+}
+
+.auth-gate-input:focus {
+  border-color: rgba(10, 132, 255, 0.72);
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.auth-gate-primary {
+  width: 100%;
+  min-height: 54px;
+  padding: 14px 20px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: linear-gradient(180deg, #FFFFFF 0%, #EAF0F8 100%);
+  color: #090D14;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 1);
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+}
+
+.auth-gate-primary:active {
+  transform: scale(0.972);
+  opacity: 0.92;
+}
+
+.auth-gate-secondary {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.045);
+  color: rgba(235, 240, 250, 0.74);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: transform 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.auth-gate-secondary:active {
+  transform: scale(0.98);
+  background: rgba(255, 255, 255, 0.09);
+  color: #FFFFFF;
+}
+
+.auth-gate-msg {
+  min-height: 18px;
+  margin: 2px 0 0;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #FF6961;
+}
+
+@keyframes authEmblemPulse {
+  0%, 100% { transform: scale(0.96); opacity: 0.72; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
